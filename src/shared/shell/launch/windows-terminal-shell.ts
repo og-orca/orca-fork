@@ -19,11 +19,11 @@ export function resolveWindowsShellStartupFamily(
   if (!trimmed) {
     return 'powershell'
   }
-  if (trimmed === WINDOWS_GIT_BASH_SHELL) {
+  if (trimmed.toLowerCase() === WINDOWS_GIT_BASH_SHELL) {
     return 'posix'
   }
   const basename = trimmed.replaceAll('\\', '/').split('/').pop()?.toLowerCase() ?? ''
-  if (basename === 'cmd.exe') {
+  if (basename === 'cmd.exe' || basename === 'cmd') {
     return 'cmd'
   }
   // WSL/Git Bash need POSIX quoting/cd; extensionless names resolve through PATHEXT too.

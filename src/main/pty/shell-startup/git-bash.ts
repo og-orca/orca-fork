@@ -174,7 +174,7 @@ export function resolveWindowsGitBashShellPath(
   if (!trimmed) {
     return null
   }
-  if (trimmed === WINDOWS_GIT_BASH_SHELL) {
+  if (trimmed.toLowerCase() === WINDOWS_GIT_BASH_SHELL) {
     return resolveGitBashPath(options)
   }
 
