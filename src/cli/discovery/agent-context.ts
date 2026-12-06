@@ -1,5 +1,6 @@
 import type { CommandSpec } from './command-spec'
 import { effectiveAllowedFlags } from '../arguments/args'
+import { withInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
 
 const SCHEMA_VERSION = 1
 
@@ -52,8 +53,11 @@ export function buildAgentContext(specs: CommandSpec[]): AgentContextSchema {
 }
 
 export function formatAgentContextSummary(schema: AgentContextSchema): string {
-  return [
-    `${schema.commandCount} commands (schema v${schema.schemaVersion}).`,
-    'Run `orca agent-context --json` for the full machine-readable command schema.'
-  ].join('\n')
+  return withInvokedCliCommand(
+    [
+      `${schema.commandCount} commands (schema v${schema.schemaVersion}).`,
+      'Run `orca agent-context --json` for the full machine-readable command schema.'
+    ].join('\n'),
+    { commandPositionOnly: true }
+  )
 }

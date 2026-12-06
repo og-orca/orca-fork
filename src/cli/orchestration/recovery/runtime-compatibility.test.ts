@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   resolveCompatibilityCliCommand,
-  resolvePackagedWindowsCompatibilityCommand
+  resolvePackagedWindowsCompatibilityCommand,
+  withInvokedCliCommand
 } from './runtime-compatibility'
 
+const platform = process.platform
 afterEach(() => {
+  Object.defineProperty(process, 'platform', { value: platform })
   vi.unstubAllEnvs()
 })
 
@@ -43,5 +46,45 @@ describe('resolveCompatibilityCliCommand', () => {
   it('names a dev launcher path as orca-dev', () => {
     vi.stubEnv('ORCA_CLI_COMMAND', '/home/alice/orca/out/orca-dev')
     expect(resolveCompatibilityCliCommand()).toBe('orca-dev')
+  })
+})
+
+describe('withInvokedCliCommand', () => {
+  const text = [
+    'Run `orca worktree ps --json`, then orca status (see `orca serve`).',
+    'Not commands: orcad, @orca/sdk, name:orca, orca://open, `orca-ide status`, "orca".'
+  ].join('\n')
+
+  it('names the Linux app launcher in command positions only', () => {
+    Object.defineProperty(process, 'platform', { value: 'linux' })
+    vi.stubEnv('ORCA_CLI_COMMAND', '/usr/bin/orca-ide')
+    expect(withInvokedCliCommand(text)).toBe(
+      [
+        'Run `orca-ide worktree ps --json`, then orca-ide status (see `orca-ide serve`).',
+        'Not commands: orcad, @orca/sdk, name:orca, orca://open, `orca-ide status`, "orca".'
+      ].join('\n')
+    )
+  })
+
+  it('rewrites only command positions when asked, so a value named orca stays', () => {
+    Object.defineProperty(process, 'platform', { value: 'linux' })
+    vi.stubEnv('ORCA_CLI_COMMAND', 'orca-ide')
+    expect(
+      withInvokedCliCommand(
+        'Run `orca worktree show --repo orca --json` or (orca status), then orca ps',
+        {
+          commandPositionOnly: true
+        }
+      )
+    ).toBe('Run `orca-ide worktree show --repo orca --json` or (orca-ide status), then orca ps')
+  })
+
+  it.each([
+    ['macOS', 'darwin', 'orca-ide'],
+    ['the Linux terminal shim', 'linux', '/home/me/.config/Orca/linux-orca-cli-shim/orca']
+  ])('leaves the text unchanged on %s', (_name, linuxOrDarwin, command) => {
+    Object.defineProperty(process, 'platform', { value: linuxOrDarwin })
+    vi.stubEnv('ORCA_CLI_COMMAND', command)
+    expect(withInvokedCliCommand(text)).toBe(text)
   })
 })

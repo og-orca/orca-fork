@@ -1,4 +1,4 @@
-import { resolveInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
+import { withInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
 import type { CommandSpec } from './command-spec'
 import {
   findCommandSpec,
@@ -13,8 +13,6 @@ import { ROOT_HELP_TEXT_PRIMARY } from './root-help-text-primary'
 import { ROOT_HELP_TEXT_SECONDARY } from './root-help-text-secondary'
 
 const ROOT_HELP_TEXT = [ROOT_HELP_TEXT_PRIMARY, ROOT_HELP_TEXT_SECONDARY].join('\n')
-// Command lines only: leaves `name:orca`, paths, `orca://`, `orca-ide` and quoted `orca` names intact.
-const CLI_COMMAND_WORD = /(^|[\s`(])orca(?=\s|$)/gm
 
 export function printHelp(specs: CommandSpec[], commandPath: string[] = []): void {
   console.log(formatHelp(specs, commandPath))
@@ -37,13 +35,6 @@ function formatHelp(specs: CommandSpec[], commandPath: string[]): string {
   }
 
   return withInvokedCliCommand(ROOT_HELP_TEXT)
-}
-
-function withInvokedCliCommand(text: string): string {
-  const command = resolveInvokedCliCommand()
-  return command === 'orca'
-    ? text
-    : text.replace(CLI_COMMAND_WORD, (_match, prefix: string) => `${prefix}${command}`)
 }
 
 export function formatCommandHelp(spec: CommandSpec): string {

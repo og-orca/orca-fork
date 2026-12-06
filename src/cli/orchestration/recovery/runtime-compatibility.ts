@@ -67,3 +67,21 @@ export function resolveInvokedCliCommand(): string {
   }
   return process.env.ELECTRON_RUN_AS_NODE === '1' ? 'orca-ide' : 'orca'
 }
+
+// Command lines only: leaves `name:orca`, paths, `orca://`, `orca-ide` and quoted `orca` names intact.
+const CLI_COMMAND_WORD = /(^|[\s`(])orca(?=\s|$)/gm
+// Next steps and summaries interpolate user values (`--repo orca`), so only a command position counts.
+const ANCHORED_CLI_COMMAND_WORD = /(^|[`(])orca(?=\s|$)/gm
+
+export function withInvokedCliCommand(
+  text: string,
+  options: { commandPositionOnly?: boolean } = {}
+): string {
+  const command = resolveInvokedCliCommand()
+  return command === 'orca'
+    ? text
+    : text.replace(
+        options.commandPositionOnly ? ANCHORED_CLI_COMMAND_WORD : CLI_COMMAND_WORD,
+        (_match, prefix: string) => `${prefix}${command}`
+      )
+}

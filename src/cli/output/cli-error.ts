@@ -14,13 +14,13 @@ import type { RuntimeRpcFailure } from '../../shared/remote-runtime/rpc/runtime-
 import { RuntimeClientError, RuntimeRpcFailureError } from '../runtime/connection/types'
 import { readableWslDistroCliRefusal } from '../hosts/wsl-distro-cli-refusal'
 import { resolveInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
+import { nextStepLines, withInvokedNextSteps } from './invoked-cli-next-steps'
 import { linearNotConnectedRecovery } from '../linear/linear-not-connected-recovery'
 
 type ContextRecovery = { nextSteps: readonly string[] } & Record<string, unknown>
 
-function staleHandleServerHint(): string {
-  return `Terminal handles belong to the Orca server that issued them. If this handle came from a paired server (for example \`${resolveInvokedCliCommand()} terminal list --environment <server>\`), pass the same --environment <server> to this command.`
-}
+const STALE_HANDLE_SERVER_HINT =
+  'Terminal handles belong to the Orca server that issued them. If this handle came from a paired server (for example `orca terminal list --environment <server>`), pass the same --environment <server> to this command.'
 
 function contextRecovery(error: unknown, context: CliErrorContext): ContextRecovery | undefined {
   const code = cliErrorCode(error)
@@ -44,7 +44,7 @@ function contextRecovery(error: unknown, context: CliErrorContext): ContextRecov
     context.commandPath?.[0] === 'terminal' &&
     context.remoteServerSelected === false
   ) {
-    return { nextSteps: [staleHandleServerHint()] }
+    return { nextSteps: [STALE_HANDLE_SERVER_HINT] }
   }
   return undefined
 }
@@ -151,7 +151,7 @@ export function reportCliError(error: unknown, json: boolean, context: CliErrorC
   const selector = contextRecovery(error, context)
   const concise = context.conciseOrchestration
   if (json) {
-    const response = cliErrorJsonResponse(error, context, selector)
+    const response = withInvokedNextSteps(cliErrorJsonResponse(error, context, selector))
     console.log(
       concise
         ? JSON.stringify({ ok: false, error: response.error })
@@ -243,7 +243,7 @@ function formatMessageWithNextSteps(message: string, nextSteps: readonly string[
   if (nextSteps.length === 0) {
     return message
   }
-  return `${message}\n${nextSteps.map((step) => `Next step: ${step}`).join('\n')}`
+  return `${message}\n${nextStepLines(nextSteps)}`
 }
 
 // Preserve both mutation request IDs and selector recovery hints.
